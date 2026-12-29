@@ -622,6 +622,16 @@ public class FightRulesTests
         => Assert.Equal(spots, TrapRule.Bearable(deep, hp, nothingElse));
 
     [Theory]
+    [InlineData(true, false, true, 0.8f, false, true)]
+    [InlineData(false, false, true, 1f, false, false)]
+    [InlineData(true, true, true, 1f, false, false)]
+    [InlineData(true, false, false, 1f, false, false)]
+    [InlineData(true, false, true, 0.79f, false, false)]
+    [InlineData(true, false, true, 1f, true, false)]   // a Sight showed them: these go off
+    public void Possible_traps_are_passed_for_gold_only_healthy_with_time_and_the_exit_open(bool open, bool deep, bool time, float hp, bool shown, bool passed)
+        => Assert.Equal(passed, TrapRule.ForGold(open, deep, time, hp, shown));
+
+    [Theory]
     [InlineData(0.30f, 0.30f, true)]
     [InlineData(0.31f, 0.30f, false)]
     [InlineData(0.05f, 0f, false)]   // no enrage
