@@ -55,21 +55,20 @@ public class PomanderPolicyTests
     }
 
     [Theory]
-    [InlineData(45, 3, 0, 3, false, true)]
-    [InlineData(145, 3, 0, 3, false, true)]
-    [InlineData(45, 2, 0, 3, false, false)]
-    [InlineData(15, 3, 0, 3, false, false)]  // too easy for one
-    [InlineData(45, 3, 8, 3, false, false)]  // the Cairn is nearly open
-    [InlineData(45, 3, 0, 2, false, false)]  // too few monsters around
-    [InlineData(45, 3, 0, 3, true, false)]   // a pack the tank took
-    public void One_of_three_rages_goes_on_the_kills(int floor, int count, int progress, int near, bool packs, bool used)
+    [InlineData(45, 3, true, false, true)]
+    [InlineData(145, 3, true, false, true)]
+    [InlineData(45, 3, false, false, false)] // no coffer to replace it
+    [InlineData(45, 2, true, false, false)]
+    [InlineData(15, 3, true, false, false)]  // too easy for one
+    [InlineData(45, 3, true, true, false)]   // a pack the tank took
+    public void One_of_three_rages_goes_only_when_a_coffer_replaces_it(int floor, int count, bool waits, bool packs, bool used)
     {
         var c = With(Ctx(floor), (Pomander.Rage, count));
         c.InCombat = true;
         c.Aggro = 1;
-        c.MonstersNear = near;
+        c.MonstersNear = 3;
+        c.KillFormWaits = waits;
         c.TankPacks = packs;
-        c.Palace.PassageProgress = progress;
         Assert.Equal(used ? Pomander.Rage : null, Pick(c));
     }
 

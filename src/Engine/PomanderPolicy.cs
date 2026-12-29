@@ -83,12 +83,12 @@ public static class PomanderPolicy
             && p.PassageProgress <= SpareRageUntil && c.Aggro >= 1 && c.MonstersNear >= SpareRageMonsters && !c.HoardAhead && c.HpRatio >= 0.6f && rageWorks && Fresh(Pomander.Rage)
             && p.Count(Pomander.Rage) >= (p.Floor >= 181 ? 1 : p.Floor > 100 ? 3 : 2))
             return (Pomander.Rage, "the set's clock is running out: Rage for the kills");
-        // Three of them: the next one found stays in its coffer. One for the floor's kills, early on and with several
-        // monsters around; two are left, as many as 187-189 want.
+        // Three of them and a coffer close by with a fourth: one for this fight, and the coffer's takes its place. Never
+        // without that coffer: a spare used up just to have room is a Rage lost.
         if (c.InCombat && c.Kind == RunKind.Title && !c.TankPacks && p.Floor is >= 21 and <= 180 && !p.IsBossFloor
-            && p.PassageProgress <= SpareRageUntil && c.Aggro >= 1 && c.MonstersNear >= SpareRageMonsters && !c.HoardAhead
+            && c.KillFormWaits && c.Aggro >= 1 && !c.HoardAhead
             && c.HpRatio >= 0.6f && rageWorks && p.Count(Pomander.Rage) >= 3 && Fresh(Pomander.Rage))
-            return (Pomander.Rage, "one of three Rages for the kills");
+            return (Pomander.Rage, "a coffer here has another to replace it");
 
         // ------------------------------------------------------------ emergencies
         if (cfg.PomanderEmergency && c.InCombat && c.HpRatio < c.Plan.EmergencyHp)

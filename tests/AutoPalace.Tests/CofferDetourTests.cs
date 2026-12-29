@@ -134,6 +134,14 @@ public class CofferDetourTests
         => Assert.Equal(owed, CofferDetour.Owed(held, seconds, away));
 
     [Theory]
+    [InlineData(2, 150, 60f, true)]
+    [InlineData(3, 20, 10f, false)]   // taken: three again
+    [InlineData(2, 301, 10f, false)]
+    [InlineData(2, 20, 85f, false)]
+    public void The_coffer_a_Rage_was_used_for_is_gone_back_to_from_rooms_away(int held, double seconds, float away, bool owed)
+        => Assert.Equal(owed, CofferDetour.OwedForm(held, seconds, away));
+
+    [Theory]
     [InlineData(12f, false, true)]
     [InlineData(12f, true, false)]
     [InlineData(4f, true, true)]
