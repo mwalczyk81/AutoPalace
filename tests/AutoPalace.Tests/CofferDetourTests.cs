@@ -110,6 +110,15 @@ public class CofferDetourTests
         => Assert.Equal(fetched, CofferDetour.Far(deep, System.TimeSpan.FromMinutes(minutes), distance, hp));
 
     [Theory]
+    [InlineData(false, 12, 70f, 0.72f, true)]
+    [InlineData(true, 12, 70f, 0.85f, true)]
+    [InlineData(false, 12, 70f, 0.85f, false)] // fetched as it is
+    [InlineData(false, 9, 70f, 0.72f, false)]  // no time, rested or not
+    [InlineData(false, 12, 85f, 0.72f, false)]
+    public void Rests_for_gold_in_another_room_when_only_HP_is_missing(bool deep, double minutes, float distance, float hp, bool rests)
+        => Assert.Equal(rests, CofferDetour.RestForFar(deep, System.TimeSpan.FromMinutes(minutes), distance, hp));
+
+    [Theory]
     [InlineData(95f, 0, true)]
     [InlineData(105f, 0, false)]
     [InlineData(60f, 1, false)]
