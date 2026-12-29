@@ -1,0 +1,136 @@
+From 21db1553e104c649a0ab40ec7a94123a731e6c12 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 29 Dec 2026 13:33:17 +0000
+Subject: [PATCH] No second pomander for a coffer while one is already in
+ effect
+
+With three held, one was used to take a coffer's fourth without checking
+whether it was already working on the floor: an Intuition went for nothing.
+Also reads the game's own "in effect" flag, so an Intuition used before a
+plugin reload counts.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01DeT3VCKdgT4CWLmBJUJy36
+---
+ BEHAVIOUR.md                 |  2 +-
+ src/Engine/OvercapRule.cs    | 21 +++++++++++++++++++++
+ src/Engine/Runner.Floor.cs   |  6 ++++++
+ src/Engine/Runner.Overcap.cs |  2 ++
+ src/Game/Palace.cs           |  6 ++++++
+ 5 files changed, 36 insertions(+), 1 deletion(-)
+ create mode 100644 src/Engine/OvercapRule.cs
+
+diff --git a/BEHAVIOUR.md b/BEHAVIOUR.md
+index 758b4b5..31786cc 100644
+--- a/BEHAVIOUR.md
++++ b/BEHAVIOUR.md
+@@ -190,7 +190,7 @@ this file changes.
+ - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
+ - A possible trap on every way there: tried again from other places, five times at most.
+ - Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
+-- Three of its pomander already held: one of ours is used first, if that isn't a waste and we can get to the coffer, and it is opened 2.5 seconds later. If a fight or the open exit gets in between, we go back for it within 2 minutes and 30 yalms. On floors without items it's left.
++- Three of its pomander already held: one of ours is used first, if that isn't a waste (one already in effect on this floor is) and we can get to the coffer, and it is opened 2.5 seconds later. If a fight or the open exit gets in between, we go back for it within 2 minutes and 30 yalms. On floors without items it's left.
+ 
+ ## 13. Accursed Hoard
+ 
+diff --git a/src/Engine/OvercapRule.cs b/src/Engine/OvercapRule.cs
+new file mode 100644
+index 0000000..c1581b2
+--- /dev/null
++++ b/src/Engine/OvercapRule.cs
+@@ -0,0 +1,21 @@
++using System.Collections.Generic;
++using AutoPalace.Game;
++
++namespace AutoPalace.Engine;
++
++/// <summary>Whether using one of three to take a coffer's would do nothing.</summary>
++public static class OvercapRule
++{
++    /// <summary>
++    /// These work once for a whole floor (this one or the next): a second changes nothing. Steel and Strength aren't here,
++    /// a second one gives them their full time back.
++    /// </summary>
++    public static bool AlreadyWorking(Pomander p, IReadOnlySet<Pomander> usedThisFloor, bool active)
++        => p switch
++        {
++            // Affluence and Flight act on the next floor: in effect here says nothing about the one after.
++            Pomander.Affluence or Pomander.Flight or Pomander.Alteration => usedThisFloor.Contains(p),
++            Pomander.Intuition or Pomander.Safety or Pomander.Sight or Pomander.Fortune => active || usedThisFloor.Contains(p),
++            _ => false,
++        };
++}
+diff --git a/src/Engine/Runner.Floor.cs b/src/Engine/Runner.Floor.cs
+index 73e8598..19f890d 100644
+--- a/src/Engine/Runner.Floor.cs
++++ b/src/Engine/Runner.Floor.cs
+@@ -2100,6 +2100,12 @@ public sealed unsafe partial class Runner
+         if (!GameActions.Ready || GameActions.Occupied) return;
+         if (now - floorStart < TimeSpan.FromSeconds(2)) return;
+         if (now < stoneClearsUntil) return;
++        // In effect without us having seen it used (a plugin reload, or used before we started): a second one is wasted.
++        if (Snap.Active(Pomander.Intuition) && usedThisFloor.Add(Pomander.Intuition))
++        {
++            pomanderTookEffect.Add(Pomander.Intuition);
++            Plugin.Log.Info("Floor {Floor}: an Intuition is already in effect", floor);
++        }
+         // Using one stops us for a second or more: not on the way to cover.
+         if (dodgeHeld && hideGoal != null && Navmesh.Busy) return;
+ 
+diff --git a/src/Engine/Runner.Overcap.cs b/src/Engine/Runner.Overcap.cs
+index cfa41e9..8a934ac 100644
+--- a/src/Engine/Runner.Overcap.cs
++++ b/src/Engine/Runner.Overcap.cs
+@@ -128,9 +128,11 @@ public sealed partial class Runner
+             || !FreeToFetch(coffer, player.Position)) return;
+         // Nothing to gain: a transformation, Witching, Petrification or Storms out of combat would just be burnt (Storms' HP loss
+         // comes back out of combat), and a second Raising is refused while one is armed. The coffer stays for later.
++        // One already working on this floor: a second does nothing, and we'd only be back at three.
+         // An Alteration only where its mimics are worth meeting, and no Flight after one: it would empty the changed room.
+         var alters = Run?.Kind == RunKind.Title && AlterRule.Worth(floor, Snap.Count(p), Dungeon.Current.AlteredFloors, behindSchedule, usedThisFloor);
+         if (Array.IndexOf(Dungeon.Current.Transformations, p) >= 0 || p is Pomander.Witching or Pomander.Storms or Pomander.Petrification
++            || OvercapRule.AlreadyWorking(p, usedThisFloor, Snap.Active(p))
+             || (p == Pomander.Alteration && !alters) || (p == Pomander.Flight && usedThisFloor.Contains(Pomander.Alteration))
+             || (p == Pomander.Raising && (raisingArmed || GameActions.HasStatusNamed("Raising"))))
+         {
+diff --git a/src/Game/Palace.cs b/src/Game/Palace.cs
+index 9917f94..70c6db7 100644
+--- a/src/Game/Palace.cs
++++ b/src/Game/Palace.cs
+@@ -32,6 +32,9 @@ public sealed class PalaceSnapshot
+     /// <summary>Count held of each pomander, by <see cref="Pomander"/> id.</summary>
+     public readonly int[] Pomanders = new int[ItemKinds];
+ 
++    /// <summary>The game marks this pomander as in effect, by <see cref="Pomander"/> id.</summary>
++    public readonly bool[] PomandersActive = new bool[ItemKinds];
++
+     /// <summary>Slot in the director's item list of each pomander, or -1.</summary>
+     public readonly int[] PomanderSlots = new int[ItemKinds];
+ 
+@@ -46,6 +49,7 @@ public sealed class PalaceSnapshot
+     public int Bracket => AutoPalace.Dungeons.Dungeon.Current.Bracket(Floor);
+ 
+     public int Count(Pomander p) => Pomanders[(int)p];
++    public bool Active(Pomander p) => PomandersActive[(int)p];
+ }
+ 
+ /// <summary>Reads the Palace of the Dead state straight from the game.</summary>
+@@ -91,6 +95,7 @@ public static unsafe class Palace
+     public static void Read(PalaceSnapshot s)
+     {
+         Array.Clear(s.Pomanders);
++        Array.Clear(s.PomandersActive);
+         Array.Fill(s.PomanderSlots, -1);
+         Array.Clear(s.Stones);
+ 
+@@ -125,6 +130,7 @@ public static unsafe class Palace
+             var id = (int)Dungeon.Current.ItemOfRow(map[i]);
+             if (id == 0 || id >= s.Pomanders.Length) continue;
+             s.Pomanders[id] = items[i].Count;
++            s.PomandersActive[id] = items[i].IsActive;
+             s.PomanderSlots[id] = i;
+         }
+ 
+-- 
+2.43.0
+
