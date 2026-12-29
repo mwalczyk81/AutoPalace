@@ -956,6 +956,16 @@ public class FightRulesTests
         => Assert.Equal(under, TransformationRule.LeaveUnder(forKills, inCombat));
 
     [Theory]
+    [InlineData(false, 1f, 25f, 1, true, true)]
+    [InlineData(true, 1f, 25f, 1, true, false)]    // the way out is open: no kill counts any more
+    [InlineData(false, 0.5f, 25f, 1, true, false)]
+    [InlineData(false, 1f, 5f, 1, true, false)]    // it would wear off in the fight
+    [InlineData(false, 1f, 25f, 9, true, false)]   // one we don't get to
+    [InlineData(false, 1f, 25f, 1, false, false)]
+    public void A_form_spent_for_a_coffer_kills_on_first(bool open, float hp, float left, double idle, bool prey, bool on)
+        => Assert.Equal(on, TransformationRule.KillsOn(open, hp, left, idle, prey));
+
+    [Theory]
     [InlineData(32380u, 3f, 14f)] // thrown 11 y further off
     [InlineData(6372u, 12f, 2f)]  // drawn in, up to its edge
     [InlineData(6372u, 1f, 1f)]   // there already

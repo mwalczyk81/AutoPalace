@@ -215,6 +215,8 @@ public sealed unsafe partial class Runner
         bool Has(Pomander x) => Snap.Count(x) > 0 && !usedThisFloor.Contains(x);
         bool Named(string s) => name.Contains(s, StringComparison.OrdinalIgnoreCase);
         var adds = enemies.Count(n => n.GameObjectId != boss.GameObjectId && n.IsTargetable && n.CurrentHp > 0);
+        // For the ones that go on the boss itself; on hornets and Corses it's for them.
+        var lustPays = LustRule.Worth(hp, (now - bossEngagedAt).TotalSeconds);
 
         (Pomander P, string Why)? pick = null;
         if (Named("Nybeth"))
@@ -240,7 +242,7 @@ public sealed unsafe partial class Runner
             // Burn through the Ecliptic Meteor phase (17% / 15%) as fast as possible. At 25%, not 21%: the stacks
             // take a few seconds to build, and they should be up before the Meteor cast starts.
             // Against a boss that goes down slowly they'd run out before it.
-            if (hp <= 0.25f && Has(Pomander.Lust) && (BossLastPhase is not { } phase || SecondsToLastPhase(phase) <= 25)) pick = (Pomander.Lust, "Lust for the burn before Ecliptic Meteor");
+            if (hp <= 0.25f && lustPays && Has(Pomander.Lust) && (BossLastPhase is not { } phase || SecondsToLastPhase(phase) <= 25)) pick = (Pomander.Lust, "Lust for the burn before Ecliptic Meteor");
         }
         else if (Named("Kirtimukha"))
         {
@@ -265,10 +267,10 @@ public sealed unsafe partial class Runner
             // Not at the pull: it cleaves at once (Maygi). Its three Saps in a row (the Remedy Bomb cycle) are the
             // window: Lust then, healthy.
             if (boss.IsCasting && ActionName(boss.CastActionId).Equals("Sap", StringComparison.OrdinalIgnoreCase)
-                && GameActions.HpRatio >= 0.6f && Has(Pomander.Lust))
+                && GameActions.HpRatio >= 0.6f && lustPays && Has(Pomander.Lust))
                 pick = (Pomander.Lust, "Saps in a row: the Lust window");
         }
-        else if ((Snap.Count(Pomander.Lust) >= 2 || floor > 100) && Has(Pomander.Lust))
+        else if ((Snap.Count(Pomander.Lust) >= 2 || floor > 100) && lustPays && Has(Pomander.Lust))
         {
             // Past 100 the bosses are long and the clock is tight: even the last one.
             pick = (Pomander.Lust, floor > 100 ? "Lust on the boss" : "A spare Lust on the boss");

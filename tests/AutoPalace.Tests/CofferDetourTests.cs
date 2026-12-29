@@ -159,4 +159,13 @@ public class CofferDetourTests
     [InlineData(2, 50, 70, 12, 0.6f, false)]
     public void Gold_with_guards_and_the_way_out_open(int guards, int floor, int upTo, double minutes, float hp, bool worth)
         => Assert.Equal(worth, CofferDetour.GuardsWorth(guards, floor, upTo, System.TimeSpan.FromMinutes(minutes), hp));
+
+    [Theory]
+    [InlineData(1, 0, false, 1f, true)]
+    [InlineData(1, 0, false, 0.89f, false)]
+    [InlineData(1, 1, false, 1f, false)]  // another one near it
+    [InlineData(2, 1, false, 1f, false)]
+    [InlineData(1, 0, true, 1f, false)]
+    public void A_dangerous_guard_only_on_its_own_and_healthy(int guards, int company, bool deep, float hp, bool worth)
+        => Assert.Equal(worth, CofferDetour.DangerousGuardWorth(guards, company, deep, hp));
 }
