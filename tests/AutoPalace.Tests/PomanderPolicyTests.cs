@@ -500,11 +500,11 @@ public class PomanderPolicyTests
     }
 
     [Fact]
-    public void IntuitionWhenTheHoardIsSensed()
+    public void No_intuition_for_a_hoard_an_earlier_one_has_sensed()
     {
         var c = With(Ctx(35), (Pomander.Intuition, 1));
         c.HoardSensed = true;
-        Assert.Equal(Pomander.Intuition, Pick(c));
+        Assert.Null(Pick(c));
     }
 
     [Fact]

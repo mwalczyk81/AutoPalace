@@ -187,12 +187,6 @@ public static class PomanderPolicy
             && !Lasts(Pomander.Strength) && p.Count(Pomander.Strength) >= 2)
             return (Pomander.Strength, "Catching up on the set clock");
 
-        // ------------------------------------------------------------ the hoard
-        // Intuition only where the game says a hoard is buried: none wasted on empty floors. Out of
-        // combat, not with a dangerous monster around (the dig is a detour).
-        if (c.HoardSensed && !c.InCombat && !p.IsBossFloor && !c.Plan.Caution && Fresh(Pomander.Intuition))
-            return (Pomander.Intuition, "The Accursed Hoard is on this floor");
-
         // ------------------------------------------------------------ floor start
         if (!c.FloorStartDone && !p.IsBossFloor)
         {
@@ -216,8 +210,8 @@ public static class PomanderPolicy
                 // 187-189: Rage one-shots everything (Maygi); what's left of it carries to the next floor.
                 if (p.Floor is >= 187 and <= 189 && rageWorks && Fresh(Pomander.Rage))
                     return (Pomander.Rage, "187-189: Rage through the floor");
-                // A spare Intuition at the start of an ordinary floor (one is kept for a floor the game says has a
-                // hoard). Not from 81, not on the last floors of a set.
+                // A spare Intuition at the start of an ordinary floor (it goes on until a hoard is dug up, so none
+                // while one is at work). Not from 81, not on the last floors of a set.
                 if (p.Floor < 81 && p.Floor % 10 is >= 1 and <= 7 && p.Count(Pomander.Intuition) >= 2 && Fresh(Pomander.Intuition))
                     return (Pomander.Intuition, "Look for the Accursed Hoard (a spare Intuition)");
                 // Fewer monsters on the next floor is always welcome when every death is final. From 171 they're
