@@ -291,6 +291,7 @@ public class PomanderPolicyTests
         c.InCombat = true;
         c.Aggro = 1;
         c.RageForTime = true;
+        c.MonstersNear = 3;
         Assert.Equal(Pomander.Rage, Pick(c));
 
         c.Palace.Pomanders[(int)Pomander.Rage] = 1;
@@ -304,8 +305,24 @@ public class PomanderPolicyTests
         c.InCombat = true;
         c.Aggro = 1;
         c.RageForTime = true;
+        c.MonstersNear = 3;
         c.Palace.PassageProgress = 11;
         Assert.Null(Pick(c));
+    }
+
+    [Theory]
+    [InlineData(0, 3, Pomander.Rage)]
+    [InlineData(0, 1, null)]  // a lone monster
+    [InlineData(8, 3, null)]  // the Cairn is nearly open
+    public void Rage_for_the_clock_needs_kills_to_make(int progress, int near, Pomander? expected)
+    {
+        var c = With(Ctx(55), (Pomander.Rage, 3));
+        c.InCombat = true;
+        c.Aggro = 1;
+        c.RageForTime = true;
+        c.MonstersNear = near;
+        c.Palace.PassageProgress = progress;
+        Assert.Equal(expected, Pick(c));
     }
 
     [Fact]
@@ -315,6 +332,7 @@ public class PomanderPolicyTests
         c.InCombat = true;
         c.Aggro = 1;
         c.RageForTime = true;
+        c.MonstersNear = 3;
         c.HpRatio = 0.55f;
         Assert.Null(Pick(c));
     }

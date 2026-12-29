@@ -76,10 +76,11 @@ public static class PomanderPolicy
             return (Pomander.Rage, $"{hitting} enemies on us and no Witching: Rage");
 
         // The set's hour running out (25 minutes left, any floor): a Rage one-shots the kills the Cairn still wants.
-        // Only healthy (no healing while transformed), with the Cairn still closed and a fight on. One Rage stays in
+        // Only healthy (no healing while transformed), with a fight on, several monsters around and the Cairn not nearly
+        // open: on a lone monster, or the last kill it wants, it saves no time. One Rage stays in
         // the bag under 100, two past it (187-189 want them).
-        if (c.InCombat && c.Kind == RunKind.Title && c.RageForTime && !p.IsBossFloor && !p.PassageActive && c.Aggro >= 1
-            && !c.HoardAhead && c.HpRatio >= 0.6f && rageWorks && Fresh(Pomander.Rage)
+        if (c.InCombat && c.Kind == RunKind.Title && c.RageForTime && !p.IsBossFloor
+            && p.PassageProgress <= SpareRageUntil && c.Aggro >= 1 && c.MonstersNear >= SpareRageMonsters && !c.HoardAhead && c.HpRatio >= 0.6f && rageWorks && Fresh(Pomander.Rage)
             && p.Count(Pomander.Rage) >= (p.Floor >= 181 ? 1 : p.Floor > 100 ? 3 : 2))
             return (Pomander.Rage, "the set's clock is running out: Rage for the kills");
         // Three of them: the next one found stays in its coffer. One for the floor's kills, early on and with several
